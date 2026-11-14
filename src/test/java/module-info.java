@@ -1,6 +1,7 @@
 import com.guicedee.client.services.lifecycle.IGuiceModule;
 
 open module activity.master.sessions.tests {
+    requires com.guicedee.jsonrepresentation;
     requires transitive com.entityassist;
     requires transitive com.guicedee.persistence;
 

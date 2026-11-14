@@ -16,7 +16,7 @@ import java.text.MessageFormat;
 import java.util.*;
 
 import static com.guicedee.client.IGuiceContext.*;
-import static com.guicedee.client.implementations.ObjectBinderKeys.*;
+import static com.guicedee.modules.services.jsonrepresentation.ObjectBinderKeys.*;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 @JsonIgnoreProperties(ignoreUnknown = true)

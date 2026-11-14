@@ -54,7 +54,7 @@ import java.util.logging.Level;
 
 import static com.guicedee.activitymaster.fsdm.client.services.classifications.ResourceItemTypes.JsonPacket;
 import static com.guicedee.client.IGuiceContext.get;
-import static com.guicedee.client.implementations.ObjectBinderKeys.DefaultObjectMapper;
+import static com.guicedee.modules.services.jsonrepresentation.ObjectBinderKeys.DefaultObjectMapper;
 
 /**
  * Service for managing user sessions.

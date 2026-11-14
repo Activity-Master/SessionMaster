@@ -6,6 +6,7 @@ import com.guicedee.client.services.lifecycle.IGuiceModule;
 import com.guicedee.client.services.config.IGuiceScanModuleInclusions;
 
 module com.guicedee.activitymaster.sessions {
+    requires com.guicedee.jsonrepresentation;
 	exports com.guicedee.activitymaster.sessions.services;
 	exports com.guicedee.activitymaster.sessions.services.classifications;
 	exports com.guicedee.activitymaster.sessions.services.dto;
