@@ -1,0 +1,22 @@
+{
+  "reflection": [
+    {
+      "type": "com.guicedee.activitymaster.sessions.SessionLoginService",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.guicedee.activitymaster.sessions.UserSessionService",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ]
+}

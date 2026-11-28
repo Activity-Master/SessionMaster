@@ -19,6 +19,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>com.guicedee</groupId>
+            <artifactId>native-image</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
             <groupId>com.guicedee.modules.representations</groupId>
             <artifactId>json-representation</artifactId>
         </dependency>

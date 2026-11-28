@@ -6,6 +6,7 @@ import com.guicedee.client.services.lifecycle.IGuiceModule;
 import com.guicedee.client.services.config.IGuiceScanModuleInclusions;
 
 module com.guicedee.activitymaster.sessions {
+    requires static com.guicedee.nativeimage;
     requires com.guicedee.jsonrepresentation;
 	exports com.guicedee.activitymaster.sessions.services;
 	exports com.guicedee.activitymaster.sessions.services.classifications;
@@ -48,4 +49,7 @@ module com.guicedee.activitymaster.sessions {
 	
 	opens com.guicedee.activitymaster.sessions.services to com.google.guice;
 	
+    provides com.guicedee.nativeimage.GuiceNativeConfiguration
+            with com.guicedee.activitymaster.sessions.nativeimage.SessionMasterNativeInterception;
+
 }
