@@ -19,12 +19,12 @@
 
     <dependencies>
         <dependency>
-            <groupId>com.guicedee</groupId>
+            <groupId>guiced.net</groupId>
             <artifactId>native-image</artifactId>
             <optional>true</optional>
         </dependency>
         <dependency>
-            <groupId>com.guicedee.modules.representations</groupId>
+            <groupId>guiced.net.representations</groupId>
             <artifactId>json-representation</artifactId>
         </dependency>
 
@@ -37,12 +37,12 @@
 
 
         <dependency>
-            <groupId>com.guicedee.modules.services</groupId>
+            <groupId>guiced.net.services</groupId>
             <artifactId>mapstruct</artifactId>
         </dependency>
 
         <dependency>
-            <groupId>com.guicedee.modules.services</groupId>
+            <groupId>guiced.net.services</groupId>
             <artifactId>testcontainers</artifactId>
             <scope>test</scope>
         </dependency>
