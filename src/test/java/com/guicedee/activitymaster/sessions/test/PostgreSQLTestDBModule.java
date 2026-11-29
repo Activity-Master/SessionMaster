@@ -13,9 +13,6 @@ import org.hibernate.jpa.boot.spi.PersistenceUnitDescriptor;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.images.builder.Transferable;
 
-
-
-
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
@@ -28,10 +25,8 @@ import java.util.Properties;
  * of the ActivityMaster reactive stack binds to.</p>
  */
 @EntityManager(value = "ActivityMaster-Test", defaultEm = true)
-public class PostgreSQLTestDBModule
-        extends DatabaseModule<PostgreSQLTestDBModule>
-        implements IGuiceModule<PostgreSQLTestDBModule>
-{
+public class PostgreSQLTestDBModule extends DatabaseModule<PostgreSQLTestDBModule>
+        implements IGuiceModule<PostgreSQLTestDBModule> {
     private static final PostgreSQLContainer<?> postgresContainer = new PostgreSQLContainer<>("postgres:latest")
             .withDatabaseName("fsdm")
             .withUsername("postgres")
@@ -48,10 +43,18 @@ public class PostgreSQLTestDBModule
         System.setProperty("FSDM_USER", postgresContainer.getUsername());
         try {
             FsdmSchema.forEachScript((script, sql) -> {
-                postgresContainer.copyFileToContainer(Transferable.of(sql.getBytes(StandardCharsets.UTF_8)),
+                postgresContainer.copyFileToContainer(
+                        Transferable.of(sql.getBytes(StandardCharsets.UTF_8)), "/tmp/" + script);
+                var scriptResult = postgresContainer.execInContainer(
+                        "psql",
+                        "-v",
+                        "ON_ERROR_STOP=1",
+                        "-U",
+                        postgresContainer.getUsername(),
+                        "-d",
+                        postgresContainer.getDatabaseName(),
+                        "-f",
                         "/tmp/" + script);
-                var scriptResult = postgresContainer.execInContainer("psql", "-v", "ON_ERROR_STOP=1",
-                        "-U", postgresContainer.getUsername(), "-d", postgresContainer.getDatabaseName(), "-f", "/tmp/" + script);
                 if (scriptResult.getExitCode() != 0) {
                     throw new IllegalStateException("psql failed on " + script + ": " + scriptResult.getStderr());
                 }
@@ -63,15 +66,13 @@ public class PostgreSQLTestDBModule
 
     @NotNull
     @Override
-    protected String getPersistenceUnitName()
-    {
+    protected String getPersistenceUnitName() {
         return "ActivityMaster-Test";
     }
 
     @Override
     @NotNull
-    protected ConnectionBaseInfo getConnectionBaseInfo(PersistenceUnitDescriptor unit, Properties filteredProperties)
-    {
+    protected ConnectionBaseInfo getConnectionBaseInfo(PersistenceUnitDescriptor unit, Properties filteredProperties) {
         PostgresConnectionBaseInfo connectionInfo = new PostgresConnectionBaseInfo();
         connectionInfo.setServerName(postgresContainer.getHost());
         connectionInfo.setPort(String.valueOf(postgresContainer.getFirstMappedPort()));
@@ -85,15 +86,12 @@ public class PostgreSQLTestDBModule
 
     @NotNull
     @Override
-    protected String getJndiMapping()
-    {
+    protected String getJndiMapping() {
         return "jdbc:activitymaster-test";
     }
 
     @Override
-    public Integer sortOrder()
-    {
+    public Integer sortOrder() {
         return 10;
     }
 }
-

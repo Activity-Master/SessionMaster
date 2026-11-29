@@ -24,6 +24,7 @@ import static com.guicedee.modules.services.jsonrepresentation.ObjectBinderKeys.
 public class UserSession implements IUserSession<UserSession> {
     @Serial
     private static final long serialVersionUID = 1L;
+
     @JsonValue
     private final Map<String, Object> values = new LinkedHashMap<>();
 
@@ -33,9 +34,10 @@ public class UserSession implements IUserSession<UserSession> {
     @Override
     public String toString() {
         try {
-            return get(DefaultObjectMapper).writerWithDefaultPrettyPrinter()
-                                           .withoutFeatures(SerializationFeature.FAIL_ON_EMPTY_BEANS)
-                                           .writeValueAsString(this);
+            return get(DefaultObjectMapper)
+                    .writerWithDefaultPrettyPrinter()
+                    .withoutFeatures(SerializationFeature.FAIL_ON_EMPTY_BEANS)
+                    .writeValueAsString(this);
         } catch (JacksonException e) {
             log.error("Couldn't make Session Output", e);
             return "Something went very wrong!" + e.getMessage();
@@ -91,9 +93,8 @@ public class UserSession implements IUserSession<UserSession> {
 
             return get(DefaultObjectMapper).readerFor(type).readValue(value.toString());
         } catch (InvalidDefinitionException ide) {
-            log.debug(MessageFormat.format("Invalid Session Object Deserialization - {0} / {1}",
-                                           key,
-                                           type.getSimpleName()));
+            log.debug(MessageFormat.format(
+                    "Invalid Session Object Deserialization - {0} / {1}", key, type.getSimpleName()));
             return null;
         } catch (Throwable e) {
             log.warn("Unable to deserialize session object - ", e);

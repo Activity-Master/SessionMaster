@@ -9,40 +9,36 @@ import com.guicedee.client.services.lifecycle.IGuiceModule;
 import lombok.extern.log4j.Log4j2;
 
 @Log4j2
-public class SessionMasterBinder
-		extends PrivateModule
-		implements IGuiceModule<SessionMasterBinder>
-{
+public class SessionMasterBinder extends PrivateModule implements IGuiceModule<SessionMasterBinder> {
 
-	@Override
-	protected void configure()
-	{
-		log.info("🔑 Using User Session Activity Master Module");
-		@SuppressWarnings("Convert2Diamond")
-		Key<IUserSessionService<?>> genericKey = Key.get(new TypeLiteral<IUserSessionService<?>>() {});
-		@SuppressWarnings("Convert2Diamond")
-		Key<IUserSessionService<UserSessionService>> realKey
-				= Key.get(new TypeLiteral<IUserSessionService<UserSessionService>>() {});
-		
-		bind(genericKey).to(realKey);
-		bind(realKey).to(UserSessionService.class);
-		bind(IUserSessionService.class).to(genericKey);
-		
-		expose(genericKey);
-		expose(IUserSessionService.class);
-		
-		@SuppressWarnings("Convert2Diamond")
-		Key<ISessionLoginService<?>> genericKeySessionLoginService = Key.get(new TypeLiteral<ISessionLoginService<?>>() {});
-		@SuppressWarnings("Convert2Diamond")
-		Key<ISessionLoginService<SessionLoginService>> realKeySessionLoginService
-				= Key.get(new TypeLiteral<ISessionLoginService<SessionLoginService>>() {});
-		
-		bind(genericKeySessionLoginService).to(realKeySessionLoginService);
-		bind(realKeySessionLoginService).to(SessionLoginService.class);
-		bind(ISessionLoginService.class).to(genericKeySessionLoginService);
-		
-		expose(genericKeySessionLoginService);
-		expose(ISessionLoginService.class);
-	}
+    @Override
+    protected void configure() {
+        log.info("🔑 Using User Session Activity Master Module");
+        @SuppressWarnings("Convert2Diamond")
+        Key<IUserSessionService<?>> genericKey = Key.get(new TypeLiteral<IUserSessionService<?>>() {});
+        @SuppressWarnings("Convert2Diamond")
+        Key<IUserSessionService<UserSessionService>> realKey =
+                Key.get(new TypeLiteral<IUserSessionService<UserSessionService>>() {});
 
+        bind(genericKey).to(realKey);
+        bind(realKey).to(UserSessionService.class);
+        bind(IUserSessionService.class).to(genericKey);
+
+        expose(genericKey);
+        expose(IUserSessionService.class);
+
+        @SuppressWarnings("Convert2Diamond")
+        Key<ISessionLoginService<?>> genericKeySessionLoginService =
+                Key.get(new TypeLiteral<ISessionLoginService<?>>() {});
+        @SuppressWarnings("Convert2Diamond")
+        Key<ISessionLoginService<SessionLoginService>> realKeySessionLoginService =
+                Key.get(new TypeLiteral<ISessionLoginService<SessionLoginService>>() {});
+
+        bind(genericKeySessionLoginService).to(realKeySessionLoginService);
+        bind(realKeySessionLoginService).to(SessionLoginService.class);
+        bind(ISessionLoginService.class).to(genericKeySessionLoginService);
+
+        expose(genericKeySessionLoginService);
+        expose(ISessionLoginService.class);
+    }
 }

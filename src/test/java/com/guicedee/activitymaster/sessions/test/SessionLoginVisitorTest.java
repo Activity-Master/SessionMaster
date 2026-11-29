@@ -35,117 +35,133 @@ import static org.junit.jupiter.api.Assertions.*;
 @Log4j2
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class SessionLoginVisitorTest
-{
-	private static final String ENTERPRISE = "SessionTestCo";
-	private static final String SESSION_SYSTEM = IUserSessionService.SessionMasterSystemName;
+public class SessionLoginVisitorTest {
+    private static final String ENTERPRISE = "SessionTestCo";
+    private static final String SESSION_SYSTEM = IUserSessionService.SessionMasterSystemName;
 
-	private Mutiny.SessionFactory sessionFactory;
+    private Mutiny.SessionFactory sessionFactory;
 
-	@BeforeAll
-	public void setup()
-	{
-		LogUtils.addConsoleLogger(Level.INFO);
-		ActivityMasterConfiguration.get().setApplicationEnterpriseName(ENTERPRISE);
-		IGuiceContext.instance();
+    @BeforeAll
+    public void setup() {
+        LogUtils.addConsoleLogger(Level.INFO);
+        ActivityMasterConfiguration.get().setApplicationEnterpriseName(ENTERPRISE);
+        IGuiceContext.instance();
 
-		sessionFactory = IGuiceContext.get(Key.get(Mutiny.SessionFactory.class, Names.named("ActivityMaster-Test")));
-		assertNotNull(sessionFactory, "SessionFactory should not be null");
+        sessionFactory = IGuiceContext.get(Key.get(Mutiny.SessionFactory.class, Names.named("ActivityMaster-Test")));
+        assertNotNull(sessionFactory, "SessionFactory should not be null");
 
-		IEnterpriseService<?> es = IGuiceContext.get(IEnterpriseService.class);
+        IEnterpriseService<?> es = IGuiceContext.get(IEnterpriseService.class);
 
-		// Provision the enterprise (registers every system, incl. the Involved Party system that creates
-		// the Device involved-party type, and the Profile/Session systems).
-		sessionFactory.withStatelessSession(session -> session.withTransaction(tx ->
-				es.getEnterprise(session, ENTERPRISE)
-						.onFailure().recoverWithUni(t -> {
-							var ent = es.get();
-							ent.setName(ENTERPRISE);
-							ent.setDescription("User-session test enterprise");
-							return es.createNewEnterprise(session, ent)
-									.chain(e -> es.startNewEnterprise(session, ENTERPRISE, "admin", "adminadmin!@"));
-						})
-						.replaceWith(Uni.createFrom().voidItem())
-		)).await().atMost(Duration.ofMinutes(3));
+        // Provision the enterprise (registers every system, incl. the Involved Party system that creates
+        // the Device involved-party type, and the Profile/Session systems).
+        sessionFactory
+                .withStatelessSession(session -> session.withTransaction(tx -> es.getEnterprise(session, ENTERPRISE)
+                        .onFailure()
+                        .recoverWithUni(t -> {
+                            var ent = es.get();
+                            ent.setName(ENTERPRISE);
+                            ent.setDescription("User-session test enterprise");
+                            return es.createNewEnterprise(session, ent)
+                                    .chain(e -> es.startNewEnterprise(session, ENTERPRISE, "admin", "adminadmin!@"));
+                        })
+                        .replaceWith(Uni.createFrom().voidItem())))
+                .await()
+                .atMost(Duration.ofMinutes(3));
 
-		IEnterprise<?, ?> enterprise = sessionFactory.withStatelessSession(s -> es.getEnterprise(s, ENTERPRISE))
-				.await().atMost(Duration.ofMinutes(1));
-		assertNotNull(enterprise, "Baseline enterprise must be provisioned in setup");
+        IEnterprise<?, ?> enterprise = sessionFactory
+                .withStatelessSession(s -> es.getEnterprise(s, ENTERPRISE))
+                .await()
+                .atMost(Duration.ofMinutes(1));
+        assertNotNull(enterprise, "Baseline enterprise must be provisioned in setup");
 
-		// Run all ISystemUpdate installs (Profiles → web-client identification type; Sessions → session
-		// classifications + event types) so the visitor/session flow has its taxonomy.
-		Integer updates = sessionFactory.withStatelessSession(session -> session.withTransaction(tx ->
-				es.loadUpdates(session, enterprise)
-		)).await().atMost(Duration.ofMinutes(5));
-		log.info("Applied {} system updates for {}", updates, ENTERPRISE);
-	}
+        // Run all ISystemUpdate installs (Profiles → web-client identification type; Sessions → session
+        // classifications + event types) so the visitor/session flow has its taxonomy.
+        Integer updates = sessionFactory
+                .withStatelessSession(session -> session.withTransaction(tx -> es.loadUpdates(session, enterprise)))
+                .await()
+                .atMost(Duration.ofMinutes(5));
+        log.info("Applied {} system updates for {}", updates, ENTERPRISE);
+    }
 
-	@Test
-	@Order(1)
-	@DisplayName("loginVisitor creates a guest/visitor involved party for a new key and is idempotent (stateful)")
-	public void loginVisitorStateful_createsAndResolvesByKey()
-	{
-		UUID webClientKey = UUID.randomUUID();
+    @Test
+    @Order(1)
+    @DisplayName("loginVisitor creates a guest/visitor involved party for a new key and is idempotent (stateful)")
+    public void loginVisitorStateful_createsAndResolvesByKey() {
+        UUID webClientKey = UUID.randomUUID();
 
-		// First visit — creates the device/guest involved party + persisted session
-		UUID firstIdentity = SessionUtils.<UUID>withActivityMaster(ENTERPRISE, SESSION_SYSTEM, tuple -> {
-			Mutiny.StatelessSession session = tuple.getItem1();
-			ISessionLoginService<?> loginService = IGuiceContext.get(ISessionLoginService.class);
-			ProfileServiceDTO<?> dto = IGuiceContext.get(ProfileServiceDTO.class);
-			dto.setWebClientUUID(webClientKey);
-			dto.setEnterprise(tuple.getItem2());
-			return loginService.loginVisitor(session, dto, tuple.getItem3(), tuple.getItem4())
-					.map(ProfileServiceDTO::getIdentityToken);
-		}).await().atMost(Duration.ofMinutes(2));
+        // First visit — creates the device/guest involved party + persisted session
+        UUID firstIdentity = SessionUtils.<UUID>withActivityMaster(ENTERPRISE, SESSION_SYSTEM, tuple -> {
+                    Mutiny.StatelessSession session = tuple.getItem1();
+                    ISessionLoginService<?> loginService = IGuiceContext.get(ISessionLoginService.class);
+                    ProfileServiceDTO<?> dto = IGuiceContext.get(ProfileServiceDTO.class);
+                    dto.setWebClientUUID(webClientKey);
+                    dto.setEnterprise(tuple.getItem2());
+                    return loginService
+                            .loginVisitor(session, dto, tuple.getItem3(), tuple.getItem4())
+                            .map(ProfileServiceDTO::getIdentityToken);
+                })
+                .await()
+                .atMost(Duration.ofMinutes(2));
 
-		assertNotNull(firstIdentity, "A guest/visitor involved party must be created for a new web-client key");
+        assertNotNull(firstIdentity, "A guest/visitor involved party must be created for a new web-client key");
 
-		// Second visit with the SAME key — must resolve the SAME involved party
-		UUID secondIdentity = SessionUtils.<UUID>withActivityMaster(ENTERPRISE, SESSION_SYSTEM, tuple -> {
-			Mutiny.StatelessSession session = tuple.getItem1();
-			ISessionLoginService<?> loginService = IGuiceContext.get(ISessionLoginService.class);
-			ProfileServiceDTO<?> dto = IGuiceContext.get(ProfileServiceDTO.class);
-			dto.setWebClientUUID(webClientKey);
-			dto.setEnterprise(tuple.getItem2());
-			return loginService.loginVisitor(session, dto, tuple.getItem3(), tuple.getItem4())
-					.map(ProfileServiceDTO::getIdentityToken);
-		}).await().atMost(Duration.ofMinutes(2));
+        // Second visit with the SAME key — must resolve the SAME involved party
+        UUID secondIdentity = SessionUtils.<UUID>withActivityMaster(ENTERPRISE, SESSION_SYSTEM, tuple -> {
+                    Mutiny.StatelessSession session = tuple.getItem1();
+                    ISessionLoginService<?> loginService = IGuiceContext.get(ISessionLoginService.class);
+                    ProfileServiceDTO<?> dto = IGuiceContext.get(ProfileServiceDTO.class);
+                    dto.setWebClientUUID(webClientKey);
+                    dto.setEnterprise(tuple.getItem2());
+                    return loginService
+                            .loginVisitor(session, dto, tuple.getItem3(), tuple.getItem4())
+                            .map(ProfileServiceDTO::getIdentityToken);
+                })
+                .await()
+                .atMost(Duration.ofMinutes(2));
 
-		assertEquals(firstIdentity, secondIdentity,
-				"The same web-client key must resolve the same persisted involved party");
-	}
+        assertEquals(
+                firstIdentity,
+                secondIdentity,
+                "The same web-client key must resolve the same persisted involved party");
+    }
 
-	@Test
-	@Order(2)
-	@DisplayName("loginVisitor creates a guest/visitor involved party for a new key and is idempotent (stateless)")
-	public void loginVisitorStateless_createsAndResolvesByKey()
-	{
-		UUID webClientKey = UUID.randomUUID();
+    @Test
+    @Order(2)
+    @DisplayName("loginVisitor creates a guest/visitor involved party for a new key and is idempotent (stateless)")
+    public void loginVisitorStateless_createsAndResolvesByKey() {
+        UUID webClientKey = UUID.randomUUID();
 
-		UUID firstIdentity = SessionUtils.<UUID>withActivityMasterStateless(ENTERPRISE, SESSION_SYSTEM, tuple -> {
-			Mutiny.StatelessSession session = tuple.getItem1();
-			ISessionLoginService<?> loginService = IGuiceContext.get(ISessionLoginService.class);
-			ProfileServiceDTO<?> dto = IGuiceContext.get(ProfileServiceDTO.class);
-			dto.setWebClientUUID(webClientKey);
-			dto.setEnterprise(tuple.getItem2());
-			return loginService.loginVisitor(session, dto, tuple.getItem3(), tuple.getItem4())
-					.map(ProfileServiceDTO::getIdentityToken);
-		}).await().atMost(Duration.ofMinutes(2));
+        UUID firstIdentity = SessionUtils.<UUID>withActivityMasterStateless(ENTERPRISE, SESSION_SYSTEM, tuple -> {
+                    Mutiny.StatelessSession session = tuple.getItem1();
+                    ISessionLoginService<?> loginService = IGuiceContext.get(ISessionLoginService.class);
+                    ProfileServiceDTO<?> dto = IGuiceContext.get(ProfileServiceDTO.class);
+                    dto.setWebClientUUID(webClientKey);
+                    dto.setEnterprise(tuple.getItem2());
+                    return loginService
+                            .loginVisitor(session, dto, tuple.getItem3(), tuple.getItem4())
+                            .map(ProfileServiceDTO::getIdentityToken);
+                })
+                .await()
+                .atMost(Duration.ofMinutes(2));
 
-		assertNotNull(firstIdentity, "A guest/visitor involved party must be created statelessly for a new key");
+        assertNotNull(firstIdentity, "A guest/visitor involved party must be created statelessly for a new key");
 
-		UUID secondIdentity = SessionUtils.<UUID>withActivityMasterStateless(ENTERPRISE, SESSION_SYSTEM, tuple -> {
-			Mutiny.StatelessSession session = tuple.getItem1();
-			ISessionLoginService<?> loginService = IGuiceContext.get(ISessionLoginService.class);
-			ProfileServiceDTO<?> dto = IGuiceContext.get(ProfileServiceDTO.class);
-			dto.setWebClientUUID(webClientKey);
-			dto.setEnterprise(tuple.getItem2());
-			return loginService.loginVisitor(session, dto, tuple.getItem3(), tuple.getItem4())
-					.map(ProfileServiceDTO::getIdentityToken);
-		}).await().atMost(Duration.ofMinutes(2));
+        UUID secondIdentity = SessionUtils.<UUID>withActivityMasterStateless(ENTERPRISE, SESSION_SYSTEM, tuple -> {
+                    Mutiny.StatelessSession session = tuple.getItem1();
+                    ISessionLoginService<?> loginService = IGuiceContext.get(ISessionLoginService.class);
+                    ProfileServiceDTO<?> dto = IGuiceContext.get(ProfileServiceDTO.class);
+                    dto.setWebClientUUID(webClientKey);
+                    dto.setEnterprise(tuple.getItem2());
+                    return loginService
+                            .loginVisitor(session, dto, tuple.getItem3(), tuple.getItem4())
+                            .map(ProfileServiceDTO::getIdentityToken);
+                })
+                .await()
+                .atMost(Duration.ofMinutes(2));
 
-		assertEquals(firstIdentity, secondIdentity,
-				"The same web-client key must resolve the same persisted involved party (stateless)");
-	}
+        assertEquals(
+                firstIdentity,
+                secondIdentity,
+                "The same web-client key must resolve the same persisted involved party (stateless)");
+    }
 }
-

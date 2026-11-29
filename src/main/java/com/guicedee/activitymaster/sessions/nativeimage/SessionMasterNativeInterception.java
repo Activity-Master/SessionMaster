@@ -10,8 +10,9 @@ import com.guicedee.nativeimage.GuiceNativeRegistration;
 public final class SessionMasterNativeInterception implements GuiceNativeConfiguration {
     @Override
     public void configure(GuiceNativeRegistration registration) {
-        registration.intercept(SessionLoginService.class, method ->
-                method.isAnnotationPresent(InvolvedPartyEvent.class)
+        registration.intercept(
+                SessionLoginService.class,
+                method -> method.isAnnotationPresent(InvolvedPartyEvent.class)
                         || method.isAnnotationPresent(LogItemEvent.class));
     }
 }

@@ -37,8 +37,10 @@ class UserSessionServiceUpdateTest {
                     .thenReturn(Uni.createFrom().<Void>emitter(write::set));
             var result = new AtomicReference<IUserSession<?>>();
             var failure = new AtomicReference<Throwable>();
-            f.service.updateSession(f.db, f.party, f.preferences, f.system, f.actor)
-                    .subscribe().with(result::set, failure::set);
+            f.service
+                    .updateSession(f.db, f.party, f.preferences, f.system, f.actor)
+                    .subscribe()
+                    .with(result::set, failure::set);
             assertNotNull(write.get(), "the real resource write was subscribed");
             assertNull(result.get(), "a pending write cannot report success");
             assertNull(failure.get());
@@ -64,8 +66,10 @@ class UserSessionServiceUpdateTest {
                     .thenReturn(Uni.createFrom().<Void>emitter(write::set));
             var result = new AtomicReference<IUserSession<?>>();
             var failure = new AtomicReference<Throwable>();
-            f.service.updateSession(f.db, f.party, f.preferences, f.system, f.actor)
-                    .subscribe().with(result::set, failure::set);
+            f.service
+                    .updateSession(f.db, f.party, f.preferences, f.system, f.actor)
+                    .subscribe()
+                    .with(result::set, failure::set);
             var denied = new IllegalStateException("fixture write failed");
             write.get().fail(denied);
             assertSame(denied, failure.get());
@@ -78,8 +82,12 @@ class UserSessionServiceUpdateTest {
     void fakeSystemReturnsTheUserSessionWithoutClaimingAResourceWrite() {
         try (var f = new Fixture()) {
             when(f.system.isFake()).thenReturn(true);
-            assertSame(f.preferences, f.service.updateSession(f.db, f.party, f.preferences, f.system, f.actor)
-                    .await().atMost(Duration.ofSeconds(5)));
+            assertSame(
+                    f.preferences,
+                    f.service
+                            .updateSession(f.db, f.party, f.preferences, f.system, f.actor)
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
             verifyNoInteractions(f.items);
         }
     }
@@ -88,37 +96,71 @@ class UserSessionServiceUpdateTest {
     @SuppressWarnings({"rawtypes", "unchecked"})
     void atomicReadDeniesAnOwnerWithoutWritePermissionBeforeLoadingSessionData() {
         try (var f = new Fixture()) {
-            var enterprise = mock(com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.enterprise.IEnterprise.class);
-            when(enterprise.getId()).thenReturn(UUID.randomUUID());when(f.system.getEnterprise()).thenReturn(enterprise);
+            var enterprise = mock(
+                    com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.enterprise.IEnterprise.class);
+            when(enterprise.getId()).thenReturn(UUID.randomUUID());
+            when(f.system.getEnterprise()).thenReturn(enterprise);
             when(f.party.getId()).thenReturn(UUID.randomUUID());
-            when(f.db.createNativeQuery(anyString(),eq(Integer.class)).setParameter(anyString(),any()).getSingleResult()).thenReturn(Uni.createFrom().item(1));
-            when(((com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable)f.party)
-                    .canWrite(eq(f.db),eq(f.system),any(UUID[].class))).thenReturn(Uni.createFrom().item(false));
-            assertThrows(SecurityException.class,()->f.service.readSessionValue(f.db,f.party,f.system,"ne1.plugin.chess-styles.social",f.actor)
-                    .await().atMost(Duration.ofSeconds(5)));
+            when(f.db.createNativeQuery(anyString(), eq(Integer.class))
+                            .setParameter(anyString(), any())
+                            .getSingleResult())
+                    .thenReturn(Uni.createFrom().item(1));
+            when(((com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable)
+                                    f.party)
+                            .canWrite(eq(f.db), eq(f.system), any(UUID[].class)))
+                    .thenReturn(Uni.createFrom().item(false));
+            assertThrows(
+                    SecurityException.class,
+                    () -> f.service
+                            .readSessionValue(f.db, f.party, f.system, "ne1.plugin.chess-styles.social", f.actor)
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
             verifyNoInteractions(f.items);
         }
     }
+
     @Test
     @SuppressWarnings({"rawtypes", "unchecked"})
     void atomicWriteDeniesAReadOnlyCanonicalResourceBeforeMutation() {
         try (var f = new Fixture()) {
-            var enterprise = mock(com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.enterprise.IEnterprise.class);
-            when(enterprise.getId()).thenReturn(UUID.randomUUID());when(f.system.getEnterprise()).thenReturn(enterprise);
+            var enterprise = mock(
+                    com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.enterprise.IEnterprise.class);
+            when(enterprise.getId()).thenReturn(UUID.randomUUID());
+            when(f.system.getEnterprise()).thenReturn(enterprise);
             when(f.party.getId()).thenReturn(UUID.randomUUID());
-            when(f.db.createNativeQuery(anyString(),eq(Integer.class)).setParameter(anyString(),any()).getSingleResult()).thenReturn(Uni.createFrom().item(1));
-            when(((com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable)f.party)
-                    .canWrite(eq(f.db),eq(f.system),any(UUID[].class))).thenReturn(Uni.createFrom().item(true));
+            when(f.db.createNativeQuery(anyString(), eq(Integer.class))
+                            .setParameter(anyString(), any())
+                            .getSingleResult())
+                    .thenReturn(Uni.createFrom().item(1));
+            when(((com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable)
+                                    f.party)
+                            .canWrite(eq(f.db), eq(f.system), any(UUID[].class)))
+                    .thenReturn(Uni.createFrom().item(true));
             var canonical = spy(f.service);
-            doReturn(Uni.createFrom().item(f.preferences)).when(canonical).getUserSession(eq(f.db),eq(f.party),eq(f.system),any(UUID[].class));
-            var resource = mock(com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.resourceitem.IResourceItem.class,
-                    withSettings().extraInterfaces(com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable.class));
-            when(f.items.findByUUID(f.db,f.resource)).thenReturn(Uni.createFrom().item(resource));
-            when(((com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable)resource)
-                    .canWrite(eq(f.db),eq(f.system),any(UUID[].class))).thenReturn(Uni.createFrom().item(false));
-            assertThrows(SecurityException.class,()->canonical.compareAndSetSessionValue(f.db,f.party,f.system,"ne1.plugin.chess-styles.social",null,"value",f.actor)
-                    .await().atMost(Duration.ofSeconds(5)));
-            verify(f.db,never()).createQuery(anyString(),eq(UUID.class));
+            doReturn(Uni.createFrom().item(f.preferences))
+                    .when(canonical)
+                    .getUserSession(eq(f.db), eq(f.party), eq(f.system), any(UUID[].class));
+            var resource = mock(
+                    com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.resourceitem.IResourceItem
+                            .class,
+                    withSettings()
+                            .extraInterfaces(
+                                    com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base
+                                            .IWarehouseCoreTable.class));
+            when(f.items.findByUUID(f.db, f.resource))
+                    .thenReturn(Uni.createFrom().item(resource));
+            when(((com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable)
+                                    resource)
+                            .canWrite(eq(f.db), eq(f.system), any(UUID[].class)))
+                    .thenReturn(Uni.createFrom().item(false));
+            assertThrows(
+                    SecurityException.class,
+                    () -> canonical
+                            .compareAndSetSessionValue(
+                                    f.db, f.party, f.system, "ne1.plugin.chess-styles.social", null, "value", f.actor)
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
+            verify(f.db, never()).createQuery(anyString(), eq(UUID.class));
         }
     }
 
@@ -126,27 +168,61 @@ class UserSessionServiceUpdateTest {
     @SuppressWarnings({"rawtypes", "unchecked"})
     void atomicWriteResolvesOnlyTheCanonicalResourceAndRejectsALostCompareAndSet() {
         try (var f = new Fixture()) {
-            var enterprise = mock(com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.enterprise.IEnterprise.class);
-            when(enterprise.getId()).thenReturn(UUID.randomUUID());when(f.system.getEnterprise()).thenReturn(enterprise);when(f.party.getId()).thenReturn(UUID.randomUUID());
-            when(f.db.createNativeQuery(anyString(),eq(Integer.class)).setParameter(anyString(),any()).getSingleResult()).thenReturn(Uni.createFrom().item(1));
-            when(((com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable)f.party)
-                    .canWrite(eq(f.db),eq(f.system),any(UUID[].class))).thenReturn(Uni.createFrom().item(true));
-            var canonical=spy(f.service);doReturn(Uni.createFrom().item(f.preferences)).when(canonical).getUserSession(eq(f.db),eq(f.party),eq(f.system),any(UUID[].class));
-            var resource=mock(com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.resourceitem.IResourceItem.class,
-                    withSettings().extraInterfaces(com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable.class));
-            when(f.items.findByUUID(f.db,f.resource)).thenReturn(Uni.createFrom().item(resource));
-            when(((com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable)resource)
-                    .canWrite(eq(f.db),eq(f.system),any(UUID[].class))).thenReturn(Uni.createFrom().item(true));
-            when(f.db.createQuery(anyString(),eq(UUID.class)).setParameter("resource",f.resource).getSingleResultOrNull()).thenReturn(Uni.createFrom().item(f.data));
-            var update=mock(Mutiny.Query.class,RETURNS_SELF);when(f.db.createNativeQuery(anyString())).thenReturn(update);
+            var enterprise = mock(
+                    com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.enterprise.IEnterprise.class);
+            when(enterprise.getId()).thenReturn(UUID.randomUUID());
+            when(f.system.getEnterprise()).thenReturn(enterprise);
+            when(f.party.getId()).thenReturn(UUID.randomUUID());
+            when(f.db.createNativeQuery(anyString(), eq(Integer.class))
+                            .setParameter(anyString(), any())
+                            .getSingleResult())
+                    .thenReturn(Uni.createFrom().item(1));
+            when(((com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable)
+                                    f.party)
+                            .canWrite(eq(f.db), eq(f.system), any(UUID[].class)))
+                    .thenReturn(Uni.createFrom().item(true));
+            var canonical = spy(f.service);
+            doReturn(Uni.createFrom().item(f.preferences))
+                    .when(canonical)
+                    .getUserSession(eq(f.db), eq(f.party), eq(f.system), any(UUID[].class));
+            var resource = mock(
+                    com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.resourceitem.IResourceItem
+                            .class,
+                    withSettings()
+                            .extraInterfaces(
+                                    com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base
+                                            .IWarehouseCoreTable.class));
+            when(f.items.findByUUID(f.db, f.resource))
+                    .thenReturn(Uni.createFrom().item(resource));
+            when(((com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable)
+                                    resource)
+                            .canWrite(eq(f.db), eq(f.system), any(UUID[].class)))
+                    .thenReturn(Uni.createFrom().item(true));
+            when(f.db.createQuery(anyString(), eq(UUID.class))
+                            .setParameter("resource", f.resource)
+                            .getSingleResultOrNull())
+                    .thenReturn(Uni.createFrom().item(f.data));
+            var update = mock(Mutiny.Query.class, RETURNS_SELF);
+            when(f.db.createNativeQuery(anyString())).thenReturn(update);
             when(update.executeUpdate()).thenReturn(Uni.createFrom().item(1));
-            canonical.compareAndSetSessionValue(f.db,f.party,f.system,"ne1.plugin.chess-styles.social","old","new",f.actor).await().atMost(Duration.ofSeconds(5));
-            verify(update).setParameter("dataValueId",f.data);verify(update).setParameter("preferenceKey","ne1.plugin.chess-styles.social");
-            verify(update).setParameter("expected","old");verify(update).setParameter("replacement","new");
+            canonical
+                    .compareAndSetSessionValue(
+                            f.db, f.party, f.system, "ne1.plugin.chess-styles.social", "old", "new", f.actor)
+                    .await()
+                    .atMost(Duration.ofSeconds(5));
+            verify(update).setParameter("dataValueId", f.data);
+            verify(update).setParameter("preferenceKey", "ne1.plugin.chess-styles.social");
+            verify(update).setParameter("expected", "old");
+            verify(update).setParameter("replacement", "new");
             when(update.executeUpdate()).thenReturn(Uni.createFrom().item(0));
-            assertThrows(com.guicedee.activitymaster.sessions.services.IUserSessionService.ValueConflict.class,()->canonical
-                    .compareAndSetSessionValue(f.db,f.party,f.system,"ne1.plugin.chess-styles.social","old","new",f.actor).await().atMost(Duration.ofSeconds(5)));
-            verify(f.items,never()).updateResourceData(any(),any(byte[].class),any(UUID.class));
+            assertThrows(
+                    com.guicedee.activitymaster.sessions.services.IUserSessionService.ValueConflict.class,
+                    () -> canonical
+                            .compareAndSetSessionValue(
+                                    f.db, f.party, f.system, "ne1.plugin.chess-styles.social", "old", "new", f.actor)
+                            .await()
+                            .atMost(Duration.ofSeconds(5)));
+            verify(f.items, never()).updateResourceData(any(), any(byte[].class), any(UUID.class));
         }
     }
 
@@ -155,12 +231,18 @@ class UserSessionServiceUpdateTest {
         final ObjectMapper mapper = new ObjectMapper();
         final IResourceItemService items = mock(IResourceItemService.class);
         final Mutiny.StatelessSession db = mock(Mutiny.StatelessSession.class, RETURNS_DEEP_STUBS);
-        final IInvolvedParty party = mock(IInvolvedParty.class, withSettings().extraInterfaces(com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base.IWarehouseCoreTable.class));
+        final IInvolvedParty party = mock(
+                IInvolvedParty.class,
+                withSettings()
+                        .extraInterfaces(
+                                com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.base
+                                        .IWarehouseCoreTable.class));
         final ISystems system = mock(ISystems.class);
         final UUID resource = UUID.randomUUID(), data = UUID.randomUUID(), actor = UUID.randomUUID();
         final UserSession preferences = new UserSession();
         final MockedStatic<IGuiceContext> context = mockStatic(IGuiceContext.class);
         final UserSessionService service;
+
         Fixture() {
             preferences.setResourceItemID(resource);
             preferences.setDataID(data);
@@ -169,16 +251,29 @@ class UserSessionServiceUpdateTest {
             context.when(() -> IGuiceContext.get(ObjectMapper.class)).thenReturn(mapper);
             context.when(() -> IGuiceContext.get(DefaultObjectMapper)).thenReturn(mapper);
             service = Guice.createInjector(new AbstractModule() {
-                @Override protected void configure() {
-                    bind(new TypeLiteral<IResourceItemService<?>>() {}).toInstance(items);
-                    bind(new TypeLiteral<com.guicedee.activitymaster.fsdm.client.services.ISecurityTokenService<?>>() {})
-                            .toInstance(mock(com.guicedee.activitymaster.fsdm.client.services.ISecurityTokenService.class));
-                    bind(new TypeLiteral<com.guicedee.activitymaster.fsdm.client.services.IActiveFlagService<?>>() {})
-                            .toInstance(mock(com.guicedee.activitymaster.fsdm.client.services.IActiveFlagService.class));
-                    bind(Vertx.class).toInstance(mock(Vertx.class));
-                }
-            }).getInstance(UserSessionService.class);
+                        @Override
+                        protected void configure() {
+                            bind(new TypeLiteral<IResourceItemService<?>>() {}).toInstance(items);
+                            bind(new TypeLiteral<
+                                            com.guicedee.activitymaster.fsdm.client.services.ISecurityTokenService<
+                                                    ?>>() {})
+                                    .toInstance(mock(
+                                            com.guicedee.activitymaster.fsdm.client.services.ISecurityTokenService
+                                                    .class));
+                            bind(new TypeLiteral<
+                                            com.guicedee.activitymaster.fsdm.client.services.IActiveFlagService<
+                                                    ?>>() {})
+                                    .toInstance(mock(
+                                            com.guicedee.activitymaster.fsdm.client.services.IActiveFlagService.class));
+                            bind(Vertx.class).toInstance(mock(Vertx.class));
+                        }
+                    })
+                    .getInstance(UserSessionService.class);
         }
-        @Override public void close() { context.close(); }
+
+        @Override
+        public void close() {
+            context.close();
+        }
     }
 }
