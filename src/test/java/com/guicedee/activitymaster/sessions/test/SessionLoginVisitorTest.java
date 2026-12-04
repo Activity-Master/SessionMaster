@@ -3,6 +3,7 @@ package com.guicedee.activitymaster.sessions.test;
 import com.google.inject.Key;
 import com.google.inject.name.Names;
 import com.guicedee.activitymaster.fsdm.client.services.IEnterpriseService;
+import com.guicedee.activitymaster.fsdm.client.services.IInvolvedPartyService;
 import com.guicedee.activitymaster.fsdm.client.services.SessionUtils;
 import com.guicedee.activitymaster.fsdm.client.services.administration.ActivityMasterConfiguration;
 import com.guicedee.activitymaster.fsdm.client.services.builders.warehouse.enterprise.IEnterprise;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.*;
 import java.time.Duration;
 import java.util.UUID;
 
+import static com.guicedee.activitymaster.fsdm.client.services.classifications.types.IPTypes.TypeDevice;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -163,5 +165,32 @@ public class SessionLoginVisitorTest {
                 firstIdentity,
                 secondIdentity,
                 "The same web-client key must resolve the same persisted involved party (stateless)");
+
+        var resourceId = SessionUtils.<UUID>withActivityMasterStateless(ENTERPRISE, SESSION_SYSTEM, tuple -> {
+                    var session = tuple.getItem1();
+                    var system = tuple.getItem3();
+                    var tokens = tuple.getItem4();
+                    IUserSessionService<?> sessions = IGuiceContext.get(IUserSessionService.class);
+                    IInvolvedPartyService<?> parties = IGuiceContext.get(IInvolvedPartyService.class);
+                    return parties.get().builder(session)
+                            .findByType(TypeDevice.toString(), webClientKey.toString(), system, tokens)
+                            .get()
+                            .chain(party -> sessions.getUserSession(session, party, system, tokens)
+                                    .chain(active -> sessions.expireSession(session, party, active, system, tokens)
+                                            .replaceWith(active.getResourceItemID())));
+                })
+                .await().atMost(Duration.ofMinutes(2));
+        assertNotNull(resourceId);
+        Object[] expiry = sessionFactory.withStatelessSession(session -> session.createNativeQuery(
+                                """
+                                select effectivetodate <= clock_timestamp(), cast(effectivetodate as text),
+                                       cast(clock_timestamp() as text)
+                                from resource.resourceitem where resourceitemid = :id
+                                """,
+                                Object[].class)
+                        .setParameter("id", resourceId)
+                        .getSingleResult())
+                .await().atMost(Duration.ofSeconds(10));
+        assertEquals(Boolean.TRUE, expiry[0], () -> "Session expiry " + expiry[1] + " exceeded database time " + expiry[2]);
     }
 }

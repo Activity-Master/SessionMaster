@@ -24,6 +24,8 @@ module com.guicedee.activitymaster.sessions {
     // requires net.sf.uadetector.core;
     requires transitive com.guicedee.activitymaster.fsdm.client;
 
+    provides com.guicedee.activitymaster.fsdm.client.services.systems.ISystemUpdate with
+            com.guicedee.activitymaster.sessions.implementations.updates.SessionMasterInstall;
     provides IMasterSystem with
             SessionMasterSystem;
     provides IGuiceModule with

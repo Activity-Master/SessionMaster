@@ -1,0 +1,47 @@
+{
+  "reflection": [
+    {
+      "type": "com.guicedee.activitymaster.sessions.SessionMasterSystem",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ],
+      "fields": [
+        {
+          "name": "systemsService"
+        },
+        {
+          "name": "sessionFactory"
+        }
+      ]
+    },
+    {
+      "type": "com.guicedee.activitymaster.sessions.UserSessionService",
+      "fields": [
+        {
+          "name": "resourceItemService"
+        },
+        {
+          "name": "vertx"
+        },
+        {
+          "name": "securityTokens"
+        },
+        {
+          "name": "activeFlags"
+        }
+      ]
+    },
+    {
+      "type": "com.guicedee.activitymaster.sessions.implementations.updates.SessionMasterInstall",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ]
+}

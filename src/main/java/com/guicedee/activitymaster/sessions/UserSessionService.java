@@ -28,9 +28,7 @@ package com.guicedee.activitymaster.sessions;
  * See ReactivityMigrationGuide.md for more details on these rules.
  */
 import io.smallrye.mutiny.unchecked.Unchecked;
-import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.type.MapType;
-import tools.jackson.databind.type.TypeFactory;
 import com.google.common.base.Strings;
 import com.google.inject.Inject;
 import com.guicedee.activitymaster.fsdm.client.services.IResourceItemService;
@@ -65,9 +63,8 @@ import static com.guicedee.modules.services.jsonrepresentation.ObjectBinderKeys.
  */
 @Log
 public class UserSessionService implements IUserSessionService<UserSessionService> {
-    private final ObjectMapper mapper = get(ObjectMapper.class);
-    private final TypeFactory typeFactory = mapper.getTypeFactory();
-    private final MapType mapType = typeFactory.constructMapType(HashMap.class, String.class, String.class);
+    private final MapType mapType =
+            get(DefaultObjectMapper).getTypeFactory().constructMapType(HashMap.class, String.class, String.class);
 
     @Inject
     private IResourceItemService<?> resourceItemService;
@@ -268,16 +265,22 @@ public class UserSessionService implements IUserSessionService<UserSessionServic
             IUserSession<?> original,
             ISystems<?, ?> system,
             java.util.UUID... identityToken) {
-        if (original == null && involvedParty == null) {
+        if (original == null) {
             return Uni.createFrom().item(original);
         }
         return resourceItemService
                 .findByUUID(dbSession, original.getResourceItemID())
                 .chain(resourceItem -> {
                     if (resourceItem != null) {
-                        return resourceItem
-                                .expire(dbSession)
-                                .chain(expired -> expired.getDataRow(dbSession).map(data -> original));
+                        // A stateless full-row update can skip the lazy effective-to field.
+                        return dbSession.createNativeQuery("""
+                                        update resource.resourceitem
+                                        set effectivetodate = statement_timestamp()
+                                        where resourceitemid = :resourceId and effectivetodate > statement_timestamp()
+                                        """)
+                                .setParameter("resourceId", resourceItem.getId())
+                                .executeUpdate()
+                                .chain(ignored -> resourceItem.getDataRow(dbSession).replaceWith(original));
                     }
                     return Uni.createFrom().item(original);
                 })
